@@ -1,6 +1,6 @@
 ---
 title: v1
-slogan: {{description_quoted}}
-githubUrl: https://github.com/{{owner}}/{{repository}}
+slogan: "Complex period comparisons in Go"
+githubUrl: https://github.com/spatie/period-go
 branch: main
 ---
