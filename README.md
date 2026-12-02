@@ -30,7 +30,11 @@ go get github.com/spatie/period-go@v0.1.0
 ## Usage
 
 ```go
-import "github.com/spatie/period-go"
+import (
+    "fmt"
+
+    "github.com/spatie/period-go"
+)
 
 p, err := period.Parse("2021-01-01", "2021-01-31")
 if err != nil {
