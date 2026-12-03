@@ -8,8 +8,8 @@ This package adds support for comparing multiple dates with each other.
 You can calculate the overlaps and differences between any number of periods,
 as well as some more basic comparisons between two periods.
 
-Periods use Go's `time.Time` and are immutable. There's never the worry about
-your input dates being changed.
+Periods can be constructed from Go's `time.Time` values or date strings.
+Periods are always immutable, there's never the worry about your input dates being changed.
 
 ## Support us
 
@@ -28,6 +28,10 @@ go get github.com/spatie/period-go@v0.1.0
 ```
 
 ## Usage
+
+### Creating periods
+
+You're encouraged to create periods using `Parse` for strings or `New` for `time.Time` values:
 
 ```go
 import (

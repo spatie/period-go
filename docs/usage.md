@@ -13,7 +13,7 @@ func january() (period.Period, error) {
 }
 ```
 
-Import `github.com/spatie/period-go` and the standard library packages used by each example. Short snippets below belong inside your own error-returning function. Check errors before using returned periods or comparisons.
+Import `github.com/spatie/period-go` and the standard library packages used by each example.
 
 Both constructors round dates down. The default precision is `period.Day` and
 the default boundaries are `period.ExcludeNone`. Use `NewExact` to preserve
@@ -42,9 +42,11 @@ A more in-depth explanation on why precision is so important can be found
 A period's precision can be specified when constructing that period:
 
 ```go
-p, err := period.Parse("2021-01-01", "2021-02-01",
-    period.WithPrecision(period.Day),
-)
+func dailyPeriod() (period.Period, error) {
+	return period.Parse("2021-01-01", "2021-02-01",
+		period.WithPrecision(period.Day),
+	)
+}
 ```
 
 The available options, from coarsest to finest, are `period.Year`, `period.Month`,
@@ -74,9 +76,11 @@ The length of a period will also include both boundaries. A period from
 It's possible to override the boundary behaviour:
 
 ```go
-a, err := period.Parse("2021-01-01", "2021-02-01",
-    period.WithBoundaries(period.ExcludeEnd),
-)
+func excludingEnd() (period.Period, error) {
+	return period.Parse("2021-01-01", "2021-02-01",
+		period.WithBoundaries(period.ExcludeEnd),
+	)
+}
 ```
 
 The four types of boundary exclusion are `period.ExcludeNone`,
@@ -87,23 +91,23 @@ For day, hour, minute and second precision, `Length` returns `0` when boundary
 exclusions move the included start after the included end and iteration yields no dates:
 
 ```go
-empty, err := period.Parse("2021-01-01", "2021-01-01",
-    period.WithBoundaries(period.ExcludeAll),
-)
-if err != nil {
-    return err
+func emptyPeriod() error {
+	empty, err := period.Parse("2021-01-01", "2021-01-01",
+		period.WithBoundaries(period.ExcludeAll),
+	)
+	if err != nil {
+		return err
+	}
+	fmt.Println(empty.Length()) // 0
+	return nil
 }
-fmt.Println(empty.Length()) // 0
 ```
 
-Month and year lengths use the period's iterator. Other lengths retain their
-arithmetic when dates are yielded, including manually constructed periods with
-fractional seconds. Length and iterator count are not generally interchangeable
-across daylight-saving transitions.
+Length and iterator count can differ across daylight-saving transitions.
 
 ## Reference
 
-The `Period` type has methods to compare periods and collections of periods.
+The `Period` type offers an API to interact and compare with other periods and collections of periods.
 Start and end date comparisons use the period's precision and its included boundaries:
 
 - `StartsBefore(time.Time) bool`, `StartsBeforeOrAt(time.Time) bool`
@@ -119,36 +123,32 @@ Start and end date comparisons use the period's precision and its included bound
 - `Equals(Period) (bool, error)` compares included endpoint timestamps at whole-second resolution
 
 Comparisons between periods with different precisions return `ErrPrecisionMismatch`,
-except containment. Use `errors.Is` to check this and the other exported errors.
+except containment.
 
 ### `Overlap(others ...Period) (*Period, error)`
 
 Overlaps two or more periods on each other. The resulting period is the
-intersection of all periods combined. No others or no shared overlap returns `nil, nil`.
-The result retains the receiver's boundary style.
+intersection of all periods combined.
 
 ![Overlap](/docs/period-go/v1/img/period-overlap.png)
 
 ### `OverlapAny(others ...Period) (Collection, error)`
 
 Overlaps two or more periods on each other. Each pairwise overlap is added to a
-collection which will be returned as the final result. Input order and duplicate
-overlaps are preserved.
+collection which will be returned as the final result.
 
 ![Overlap any](/docs/period-go/v1/img/period-overlap-any.png)
 
 ### `Subtract(others ...Period) (Collection, error)`
 
 Subtracts one or more periods from the main period. This is the inverse operation
-of overlap. Results retain the receiver's boundary style. No others returns a
-collection containing the receiver.
+of overlap.
 
 ![Subtract](/docs/period-go/v1/img/period-subtract.png)
 
 ### `Gap(other Period) (*Period, error)`
 
 Gets the gap between two periods, or `nil, nil` if the periods overlap or touch.
-Gap periods have inclusive boundaries.
 
 ![Gap](/docs/period-go/v1/img/period-gap.png)
 
@@ -162,8 +162,7 @@ between two periods, keeping dates present in either but not both.
 ### `Renew() (Period, error)`
 
 Renews the current period, creating a new period with the same calendar duration
-that happens after the current period. The new period keeps the original boundary
-style, so excluded boundaries can change its included length.
+that happens after the current period.
 
 ![Renew](/docs/period-go/v1/img/period-renew.png)
 
@@ -179,22 +178,6 @@ style, so excluded boundaries can change its included length.
 - `Precision() Precision`
 - `Boundaries() Boundaries`
 
-Use `String()` for the original endpoints and boundary notation, such as
-`[2021-01-01,2021-01-31]`. `FromString` parses this notation and infers precision.
-The notation has no timezone, so parsing uses UTC.
-
-`Duration` measures the calendar interval between included endpoints, without
-the extra precision unit counted by `Length`. Use `Equals`, `IsLargerThan`,
-`IsSmallerThan` or `CompareTo` to compare durations. `CompareTo` adds both
-intervals to the same current UTC second. `CompareAt` accepts a caller-supplied
-reference time and compares at whole-second resolution.
-
-PHP's `Duration.Equals` also considers durations with equal total day counts
-equal, even when their hour counts differ. This port preserves that behaviour.
-For a consistent ordering, use `CompareAt(other, reference) == 0` instead.
-Calendar months are not fixed durations, so a month can compare shorter or longer
-than thirty days depending on the reference date.
-
 ## Collections
 
 The `Collection` type is an ordered slice of periods and has some useful methods
@@ -202,8 +185,7 @@ on its own. Use `period.Collection{a, b}` to create one.
 
 ### `OverlapAll(others ...Collection) (Collection, error)`
 
-Overlaps all collection periods on each other, preserving both collections'
-insertion order and duplicate pairwise overlaps.
+Overlaps all collection periods on each other.
 
 ![Collection overlap all](/docs/period-go/v1/img/collection-overlap-all.png)
 
@@ -216,8 +198,7 @@ Pass `others...` to subtract another collection.
 
 ### `Boundaries() (*Period, error)`
 
-Creates a new inclusive period representing the outer boundaries of the
-collection. An empty collection returns `nil, nil`.
+Creates a new period representing the outer boundaries of the collection.
 
 ![Collection boundaries](/docs/period-go/v1/img/collection-boundaries.png)
 
@@ -238,7 +219,6 @@ period is discarded.
 ### `Union() (Collection, error)`
 
 Merges all periods in the collection with overlapping or touching ranges.
-The returned ranges have inclusive boundaries.
 
 ![Collection union](/docs/period-go/v1/img/collection-union.png)
 
@@ -252,85 +232,61 @@ The returned ranges have inclusive boundaries.
 - `Sort() Collection` is a stable sort by included start
 - `Unique() Collection` removes duplicate string representations, keeping the last value at its first position
 
-`Add`, `Map`, `Filter`, `Sort` and `Unique` return new slices without changing
-the original collection. Keep the result when chaining these methods:
-
-```go
-ordered := periods.Unique().Sort()
-```
-
-Use `len`, indexing, `append`, `slices.Delete` and `range` for ordinary slice
-operations. Unlike PHP array keys, Go slice indices are always contiguous.
-Copy a collection with `slices.Clone` before changing its entries if another
-caller shares the underlying slice. Period values themselves remain immutable.
+Use Go's `len`, indexing and `range` for ordinary slice operations.
 
 ## Compatibility
 
 You can construct a `Period` from any Go `time.Time` value:
 
 ```go
-start := time.Date(2021, time.January, 1, 0, 0, 0, 0, time.UTC)
-end := time.Date(2021, time.January, 31, 0, 0, 0, 0, time.UTC)
-p, err := period.New(start, end)
+func fromDates() (period.Period, error) {
+	start := time.Date(2021, time.January, 1, 0, 0, 0, 0, time.UTC)
+	end := time.Date(2021, time.January, 31, 0, 0, 0, 0, time.UTC)
+	return period.New(start, end)
+}
 ```
 
 `Parse` accepts ISO years, months, dates, local date-times and RFC3339 timestamps.
-Dates without an offset use UTC, never the process timezone. To keep a named
-timezone, pass `time.Time` values in that location to `New`, or use
-`ParseInLocation(layout, start, end, location, options...)` with a Go time layout.
-This follows Go's parsing rules, including its resolution of ambiguous input
-times. Supply an offset-bearing instant to `New` when a particular repeated
-hour is required. Invalid dates return errors instead of overflowing to the next month.
+Dates without an offset use UTC. To keep a named timezone, pass `time.Time`
+values in that location to `New`, or use `ParseInLocation` with a Go time layout.
 
-Round dates, find their ceiling or move one precision unit with `Precision.Round`,
-`Ceiling`, `Increment` and `Decrement`. Month arithmetic overflows short months,
-matching PHP and `time.AddDate`. For example, January 31 plus one month becomes
-March 3 in a non-leap year. `Precision.Diff` returns a signed calendar `Interval`,
-whose `AddTo` applies calendar fields, including clock fields, in the destination location.
+As soon as a period is constructed, all further operations on it are immutable.
+There's never the danger of changing the input dates.
 
 You can iterate a `Period` with the precision specified on creation:
 
 ```go
-for date := range p.Dates() {
-    fmt.Println(date.Format(time.DateOnly))
+func printDates(p period.Period) {
+	for date := range p.Dates() {
+		fmt.Println(date.Format(time.DateOnly))
+	}
 }
 ```
 
-Iteration is lazy and supports early `break`. Like PHP's `DatePeriod`, iteration
-advances calendar fields. It can skip the second occurrence of a repeated hour,
-while `Length` counts both occurrences using elapsed seconds at sub-day precision.
-Day precision uses calendar-day counts, including days with a missing midnight.
-
 ### Custom date iteration
 
-PHP subclasses can override `getIterator`. Use `WithIterator` for that extension
-point in Go. The callback receives the period being iterated and returns
-`iter.Seq[time.Time]`. Month and year `Length` use this iterator too.
-Derived period operations retain the callback. Call `CalendarDates` inside the
-callback to get the built-in iterator without recursion:
+Use `WithIterator` to customize date iteration, instead of overriding PHP's `getIterator`.
+Call `CalendarDates` inside the callback to use the built-in iterator:
 
 ```go
-weekdays := period.WithIterator(func(p period.Period) iter.Seq[time.Time] {
-    return func(yield func(time.Time) bool) {
-        for date := range p.CalendarDates() {
-            if date.Weekday() == time.Saturday || date.Weekday() == time.Sunday {
-                continue
-            }
-            if !yield(date) {
-                return
-            }
-        }
-    }
-})
+func weekdayIterator() period.Option {
+	return period.WithIterator(func(p period.Period) iter.Seq[time.Time] {
+		return func(yield func(time.Time) bool) {
+			for date := range p.CalendarDates() {
+				if date.Weekday() == time.Saturday || date.Weekday() == time.Sunday {
+					continue
+				}
+				if !yield(date) {
+					return
+				}
+			}
+		}
+	})
+}
 ```
 
-Pass `weekdays` to `New` or `Parse`. Like PHP, day and sub-day `Length` still use
-their arithmetic rather than this callback. Calendar operations do not reinterpret
-overlap and subtraction as business-day operations. Outer collection boundaries
-are base inclusive periods, as in PHP, and do not inherit an entry's iterator.
-
-The port uses composition and callbacks rather than arbitrary class inheritance.
-The package has no models, jobs or configurable profile classes.
+Pass `weekdayIterator()` to `New` or `Parse`. Day and sub-day `Length` still use their
+arithmetic rather than this callback.
 
 ## Visualizing periods
 
@@ -339,17 +295,13 @@ relate to one another. Supply ordered named rows, wrapping a single period in a
 one-entry collection:
 
 ```go
-output, err := period.Visualize(27,
-    period.Block{Name: "A", Periods: period.Collection{a}},
-    period.Block{Name: "B", Periods: period.Collection{b}},
-    period.Block{Name: "OVERLAP", Periods: overlaps},
-)
+func visualize(a, b period.Period, overlaps period.Collection) (string, error) {
+	return period.Visualize(27,
+		period.Block{Name: "A", Periods: period.Collection{a}},
+		period.Block{Name: "B", Periods: period.Collection{b}},
+		period.Block{Name: "OVERLAP", Periods: overlaps},
+	)
+}
 ```
 
-The width controls the bars only, not the labels. The output is a string with
-one line per row and trailing spaces retained. A point-only range displays `=`.
-Empty input returns an empty string, and nonpositive width returns an error.
-Those cases are defined explicitly rather than inheriting PHP's division-by-zero
-behaviour for zero-length outer ranges.
-
-See [testing](testing.md) for tests and executable Go examples.
+The visualizer returns a string with one line per row.
