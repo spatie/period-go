@@ -11,11 +11,14 @@ Periods can be constructed from Go's `time.Time` values or date strings.
 Periods are always immutable, so there's never the worry about your input dates being changed.
 
 ```go
-p, err := period.Parse("2021-01-01", "2021-01-31")
-if err != nil {
-    return err
+func showPeriod() error {
+	p, err := period.Parse("2021-01-01", "2021-01-31")
+	if err != nil {
+		return err
+	}
+	fmt.Println(p.Length()) // 31
+	return nil
 }
-fmt.Println(p.Length()) // 31
 ```
 
 Examples use `github.com/spatie/period-go` as `period`, and standard library

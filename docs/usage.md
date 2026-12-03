@@ -8,11 +8,12 @@ weight: 3
 You're encouraged to create periods using `Parse` for strings or `New` for `time.Time` values:
 
 ```go
-p, err := period.Parse("2021-01-01", "2021-01-31")
-if err != nil {
-    return err
+func january() (period.Period, error) {
+	return period.Parse("2021-01-01", "2021-01-31")
 }
 ```
+
+Import `github.com/spatie/period-go` and the standard library packages used by each example. Short snippets below belong inside your own error-returning function. Check errors before using returned periods or comparisons.
 
 Both constructors round dates down. The default precision is `period.Day` and
 the default boundaries are `period.ExcludeNone`. Use `NewExact` to preserve
@@ -55,15 +56,17 @@ By default, period comparisons are done with included boundaries.
 This means that these two periods overlap:
 
 ```go
-a, err := period.Parse("2021-01-01", "2021-02-01")
-if err != nil {
-    return err
+func periodsOverlap() (bool, error) {
+	a, err := period.Parse("2021-01-01", "2021-02-01")
+	if err != nil {
+		return false, err
+	}
+	b, err := period.Parse("2021-02-01", "2021-02-28")
+	if err != nil {
+		return false, err
+	}
+	return a.OverlapsWith(b) // true, nil
 }
-b, err := period.Parse("2021-02-01", "2021-02-28")
-if err != nil {
-    return err
-}
-overlaps, err := a.OverlapsWith(b) // true, nil
 ```
 
 The length of a period will also include both boundaries. A period from

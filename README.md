@@ -31,17 +31,20 @@ go get github.com/spatie/period-go@v0.1.0
 
 ```go
 import (
-    "fmt"
+	"fmt"
 
-    "github.com/spatie/period-go"
+	"github.com/spatie/period-go"
 )
 
-p, err := period.Parse("2021-01-01", "2021-01-31")
-if err != nil {
-    return err
-}
+func showPeriod() error {
+	p, err := period.Parse("2021-01-01", "2021-01-31")
+	if err != nil {
+		return err
+	}
 
-fmt.Println(p.Length()) // 31
+	fmt.Println(p.Length()) // 31
+	return nil
+}
 ```
 
 See the [documentation](https://spatie.be/docs/period-go/v1/introduction).
